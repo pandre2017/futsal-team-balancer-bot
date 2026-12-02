@@ -108,7 +108,12 @@ Console to preserve the environment variables and secret mappings; do not rerun
 `--set-env-vars` without including your complete settings. If using the initial
 command, keep the private environment file current.
 Keep the existing public URL; webhook registration only needs changing if its
-URL or secret changes. Restart/redeploy to refresh the startup-loaded roster.
+URL or secret changes. Send `/update` in an allowed Telegram chat to reload
+the roster from the configured data source without redeploying. A failed reload
+keeps the previous roster. This refresh applies to the instance handling the
+command; it is not broadcast to other instances. Keep a single active revision
+and instance for this setup. New instances always load current data at startup.
+Configuration changes, including switching sources, still require a new revision.
 
 To resume local polling:
 

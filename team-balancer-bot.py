@@ -2,6 +2,7 @@ from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
 
 import argparse
+import asyncio
 import csv
 import io
 import os
@@ -205,7 +206,7 @@ def print_google_sheet():
 
 
 def load_roster():
-    """Select the roster source at startup; do not silently fall back."""
+    """Read and validate the configured roster source; do not silently fall back."""
     source = os.getenv("PLAYERS_SOURCE", "csv").strip().lower()
     if source == "csv":
         return load_players()
@@ -247,7 +248,30 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print(f"[DENIED] Message from non-whitelisted chat: {chat_id}")
         return  # Do nothing if not whitelisted
     
-    await update.message.reply_text("These are the available commands: /start /help /balance /format")
+    await update.message.reply_text("These are the available commands: /start /help /balance /format /update")
+
+
+async def update_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """Replace the roster only after the configured source loads successfully."""
+    global PLAYERS_LIST
+    if not update.effective_chat or not is_whitelisted(update.effective_chat.id):
+        return
+    if not update.message:
+        return
+    try:
+        players = await asyncio.to_thread(load_roster)
+    except Exception as error:
+        # Credentials and private spreadsheet data must not appear in errors.
+        print(f"[ROSTER] Update failed ({type(error).__name__}); keeping current roster.")
+        await update.message.reply_text(
+            "Could not update players. The current roster is unchanged. "
+            "Check the configured data source and its access permissions."
+        )
+        return
+    PLAYERS_LIST = players
+    source = "Google Sheets" if os.getenv("PLAYERS_SOURCE", "csv").strip().lower() == "google_sheets" else "CSV"
+    noun = "player" if len(players) == 1 else "players"
+    await update.message.reply_text(f"Updated {len(players)} {noun} from {source}.")
 
 
 def parse_format_input_line(line: str):
@@ -472,6 +496,7 @@ def build_application(webhook=False):
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("balance", balance_teams_command))
     app.add_handler(CommandHandler("format", format_command))
+    app.add_handler(CommandHandler("update", update_command))
     return app
 
 

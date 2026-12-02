@@ -36,6 +36,7 @@ delta=0.08
 | `/help` | Lists the available commands |
 | `/balance` | Splits the given players into two balanced teams |
 | `/format` | Turns two team lines into a TSV file for pasting into a spreadsheet |
+| `/update` | Reloads player names, aliases, and scores from the configured CSV or Google Sheets source |
 
 `/balance` accepts comma-separated names on one line, or one name per line, with
 or without numbering (`1 John`, `2 - Jane`, `3. Alice`). Players can be given by
@@ -97,7 +98,9 @@ in `.env`. To use a local CSV, set `PLAYERS_SOURCE=csv` and configure
 Run the bot normally with `.venv/bin/python team-balancer-bot.py`.
 
 Both modes use the same name, alias, and score validation. The roster loads
-once at startup: restart the bot after changing modes or editing the data.
+at startup. After editing the data, send `/update` from an allowed chat to
+reload it without restarting. If reloading fails, the current roster is kept.
+Restart the bot after changing configuration or switching sources.
 If the selected source fails, startup stops with an error rather than silently
 using another roster. Keep `.env` and `.secrets/` out of Git.
 
